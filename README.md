@@ -105,6 +105,10 @@ sudo chown -R "$USER" ~/.phoenix-tools
 
 ### Add to PATH (if `phoenix` is not found)
 
+If the link folder isn't on your PATH, the installer adds it for you: to `~/.zshrc` for zsh, `~/.bashrc` for bash, or `~/.profile` for any other shell. Reruns don't add it twice. Open a new terminal (or `source` that file) to pick it up.
+
+To add it yourself:
+
 ```bash
 # bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc

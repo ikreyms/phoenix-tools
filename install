@@ -18,5 +18,17 @@ ln -sf -- "$dest/phoenix" "$bindir/phoenix"
 printf 'Installed: %s/phoenix\n' "$bindir"
 case ":$PATH:" in
     *":$bindir:"*) ;;
-    *) printf 'Add to your shell profile: export PATH="$HOME/.local/bin:$PATH"\n' ;;
+    *)
+        case "$(basename -- "${SHELL:-}")" in
+            zsh)  rc="${ZDOTDIR:-$HOME}/.zshrc" ;;
+            bash) rc="$HOME/.bashrc" ;;
+            *)    rc="$HOME/.profile" ;;
+        esac
+        line="export PATH=\"${bindir/#"$HOME"/\$HOME}:\$PATH\""
+        if ! grep -qsxF -- "$line" "$rc"; then
+            printf '\n# Added by phoenix-tools installer\n%s\n' "$line" >> "$rc"
+            printf 'Added %s to PATH in %s\n' "$bindir" "$rc"
+        fi
+        printf 'Open a new terminal or run: source %s\n' "$rc"
+        ;;
 esac
