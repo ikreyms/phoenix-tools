@@ -77,3 +77,28 @@ copy_setup_file() {
         return 1
     fi
 }
+
+copy_env_file() {
+    local name="$1"
+    local dest_dir="$2"
+    local src="${PHOENIX_ROOT}/setup_files/envs/${name}/.env.example"
+
+    printf '%b\n' "${CYAN}Copying $name .env.example into $dest_dir${NC}"
+
+    if ! cp -- "$src" "$dest_dir/.env.example"; then
+        printf '%b\n' "${RED}ERROR: Failed to copy $name .env.example into $dest_dir${NC}" >&2
+        return 1
+    fi
+
+    if [[ -e "$dest_dir/.env" ]]; then
+        printf '%b\n' "${YELLOW}$dest_dir/.env already exists, skipping${NC}"
+        return 0
+    fi
+
+    printf '%b\n' "${CYAN}Creating $dest_dir/.env from .env.example${NC}"
+
+    if ! cp -- "$dest_dir/.env.example" "$dest_dir/.env"; then
+        printf '%b\n' "${RED}ERROR: Failed to create $dest_dir/.env${NC}" >&2
+        return 1
+    fi
+}

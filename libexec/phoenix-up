@@ -54,6 +54,16 @@ fi
 printf '%b\n' "${CYAN}Working directory: $PWD${NC}"
 echo
 
+printf '%b\n' "${BLUE}========== Environment files ==========${NC}"
+echo
+
+copy_env_file "root" "$PWD"
+copy_env_file "ang" "$PWD/angular"
+copy_env_file "api" "$PWD/api"
+copy_env_file "gate" "$PWD/gate"
+copy_env_file "vue" "$PWD/vue"
+echo
+
 printf '%b\n' "${BLUE}========== Starting containers ==========${NC}"
 echo
 
@@ -140,4 +150,3 @@ printf '  docker exec app_phoenix tail -f /tmp/gulp.log\n'
 printf '  docker exec vue_phoenix tail -f /tmp/vue-watch.log\n'
 printf '%b\n' "${YELLOW}Next Steps:${NC}"
 printf '  Import gate and phoenix databases\n'
-printf '  Set .env files\n'
