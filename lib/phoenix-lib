@@ -12,8 +12,10 @@ Usage: phoenix <command> [options]
 Commands:
   setup [-t parent_dir] [-d name]   Clone all repos into a new project
   up    [-t project_dir] [-b]       Start containers and install dependencies
-  api   <artisan command> [args]    Run php artisan in the API container (bash: open a shell)
-  gate  <artisan command> [args]    Run php artisan in the Gate container (bash: open a shell)
+  api   <artisan command> [args]    Run php artisan in the API container
+  api   bash                        Open a shell in the API container
+  gate  <artisan command> [args]    Run php artisan in the Gate container
+  gate  bash                        Open a shell in the Gate container
   update                            Update these tools
 EOF
 }
