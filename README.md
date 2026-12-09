@@ -3,12 +3,13 @@
 One command, `phoenix`, to set up and run the Phoenix development environment.
 
 ```bash
-phoenix setup     # clone all repos into a new project folder
-phoenix up        # start containers and install dependencies
-phoenix update    # update these tools
-phoenix api <artisan command>   # run any artisan command in the API container
+phoenix setup                    # clone all repos into a new project folder
+phoenix up                       # start containers and install dependencies
+phoenix update                   # update these tools
+phoenix api <artisan command>    # run any artisan command in the API container
 phoenix gate <artisan command>   # run any artisan command in the Gate container
-phoenix api bash                 # open a shell in the API container (same for gate)
+phoenix api bash                 # open a shell in the API container
+phoenix gate bash                # open a shell in the Gate container
 ```
 
 ## Requirements
