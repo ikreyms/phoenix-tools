@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
+
+run_artisan "api" "api_phoenix" "$@"

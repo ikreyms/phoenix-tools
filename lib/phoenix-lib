@@ -12,6 +12,8 @@ Usage: phoenix <command> [options]
 Commands:
   setup [-t parent_dir] [-d name]   Clone all repos into a new project
   up    [-t project_dir] [-b]       Start containers and install dependencies
+  api   <artisan command> [args]    Run php artisan in the API container
+  gate  <artisan command> [args]    Run php artisan in the Gate container
   update                            Update these tools
 EOF
 }
@@ -81,6 +83,7 @@ copy_setup_file() {
 copy_env_file() {
     local name="$1"
     local dest_dir="$2"
+    local overwrite="${3:-false}"
     local src="${PHOENIX_ROOT}/setup_files/envs/${name}/.env.example"
 
     printf '%b\n' "${CYAN}Copying $name .env.example into $dest_dir${NC}"
@@ -90,7 +93,7 @@ copy_env_file() {
         return 1
     fi
 
-    if [[ -e "$dest_dir/.env" ]]; then
+    if [[ -e "$dest_dir/.env" && "$overwrite" != true ]]; then
         printf '%b\n' "${YELLOW}$dest_dir/.env already exists, skipping${NC}"
         return 0
     fi
@@ -101,4 +104,26 @@ copy_env_file() {
         printf '%b\n' "${RED}ERROR: Failed to create $dest_dir/.env${NC}" >&2
         return 1
     fi
+}
+
+run_artisan() {
+    local name="$1"
+    local container="$2"
+    shift 2
+
+    if (( $# == 0 )); then
+        printf '%b\n' "${RED}ERROR: No artisan command given. Example: phoenix $name migrate${NC}" >&2
+        return 1
+    fi
+
+    if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != true ]]; then
+        printf '%b\n' "${RED}ERROR: $container is not running. Start it with: phoenix up${NC}" >&2
+        return 1
+    fi
+
+    # Allocate a TTY only when attached to a terminal, so prompts work and piping still works
+    local tty_flags=(-i)
+    [[ -t 0 && -t 1 ]] && tty_flags=(-it)
+
+    docker exec "${tty_flags[@]}" -u user "$container" php artisan "$@"
 }

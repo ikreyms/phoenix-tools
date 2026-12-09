@@ -20,7 +20,7 @@ cmd="${1:-help}"
 shift || true
 
 case "$cmd" in
-    setup|up) exec "$PHOENIX_ROOT/libexec/phoenix-$cmd" "$@" ;;
+    setup|up|api|gate) exec "$PHOENIX_ROOT/libexec/phoenix-$cmd" "$@" ;;
     update)   git -C "$PHOENIX_ROOT" pull --ff-only ;;
     help|-h|--help) usage ;;
     *) printf 'Unknown command: %s\n\n' "$cmd" >&2; usage >&2; exit 1 ;;

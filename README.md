@@ -6,6 +6,7 @@ One command, `phoenix`, to set up and run the Phoenix development environment.
 phoenix setup     # clone all repos into a new project folder
 phoenix up        # start containers and install dependencies
 phoenix update    # update these tools
+phoenix api <artisan command>   # run any artisan command in the API container
 ```
 
 ## Requirements

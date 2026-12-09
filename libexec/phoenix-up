@@ -57,7 +57,8 @@ echo
 printf '%b\n' "${BLUE}========== Environment files ==========${NC}"
 echo
 
-copy_env_file "root" "$PWD"
+# The traefik repo ships its own .env, so always overwrite it
+copy_env_file "root" "$PWD" true
 copy_env_file "ang" "$PWD/angular"
 copy_env_file "api" "$PWD/api"
 copy_env_file "gate" "$PWD/gate"
