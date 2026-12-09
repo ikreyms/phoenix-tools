@@ -1,0 +1,137 @@
+services:
+  traefik:
+    image: traefik:v2.11
+    container_name: traefik
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "${TRAEFIK_HTTP_PORT:-80}:80"
+      - "${TRAEFIK_DASHBOARD_PORT:-8080}:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      web:
+        aliases:
+          - api.phoenix
+          - app.phoenix
+          - vue.phoenix
+          - app.gate
+
+
+  api:
+    build:
+      context: ./.docker/php83
+      dockerfile: php83.Dockerfile
+    image: phoenix_php83:latest
+    container_name: api_phoenix
+    volumes:
+      - ./api:/var/www
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api.rule=Host(`api.phoenix`)"
+      - "traefik.http.services.api.loadbalancer.server.port=80"
+    networks:
+      - web
+    depends_on:
+      - mysql
+    extra_hosts:
+      - "api.phoenix:127.0.0.1"
+      - "app.phoenix:host-gateway"
+      - "vue.phoenix:host-gateway"
+      - "app.gate:host-gateway"
+
+
+  app:
+    build:
+      context: ./.docker
+      dockerfile: php72ang.Dockerfile
+    container_name: app_phoenix
+    volumes:
+      - ./angular:/var/www
+      - ./.docker/php72.ini:/usr/local/etc/php/php.ini
+      - ./aasandha-oauth:/var/aasandha-oauth
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.app.rule=Host(`app.phoenix`)"
+      - "traefik.http.services.app.loadbalancer.server.port=80"
+    networks:
+      - web
+    depends_on:
+      - mysql
+    extra_hosts:
+      - "api.phoenix:host-gateway"
+      - "app.phoenix:127.0.0.1"
+      - "vue.phoenix:host-gateway"
+      - "app.gate:host-gateway"
+
+  vue:
+    build:
+      context: ./.docker
+      dockerfile: php72vue.Dockerfile
+    container_name: vue_phoenix
+    volumes:
+      - ./vue:/var/www
+      - ./.docker/php72.ini:/usr/local/etc/php/php.ini
+      - ./aasandha-oauth:/var/aasandha-oauth
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vue.rule=Host(`vue.phoenix`)"
+      - "traefik.http.services.vue.loadbalancer.server.port=80"
+    networks:
+      - web
+    depends_on:
+      - mysql
+    extra_hosts:
+      - "api.phoenix:host-gateway"
+      - "app.phoenix:host-gateway"
+      - "vue.phoenix:127.0.0.1"
+      - "app.gate:host-gateway"
+
+
+  gate:
+    image: phoenix_php83:latest # Reuse the PHP 8.3 image built for the API
+    container_name: app_gate
+    volumes:
+      - ./gate:/var/www
+      # - ./.docker/php83.ini:/usr/local/etc/php/php.ini
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.gate.rule=Host(`app.gate`)"
+      - "traefik.http.services.gate.loadbalancer.server.port=80"
+    networks:
+      - web
+    depends_on:
+      - mysql
+    extra_hosts:
+      - "api.phoenix:host-gateway"
+      - "app.phoenix:host-gateway"
+      - "vue.phoenix:host-gateway"
+      - "app.gate:127.0.0.1"
+
+  mysql:
+    image: mysql:5.7
+    container_name: mysql_phoenix
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-phoenix}
+      MYSQL_USER: ${MYSQL_USER:-phoenix}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-phoenix}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./.mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    networks:
+      - web
+    command: --init-file /docker-entrypoint-initdb.d/init.sql
+
+networks:
+  web:
+    driver: bridge
+
+volumes:
+  mysql_data:

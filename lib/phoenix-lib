@@ -64,3 +64,16 @@ checkout_branch() {
     printf '%b\n' "${GREEN}Successfully checked out $repo_name to $branch${NC}"
     echo
 }
+
+copy_setup_file() {
+    local file="$1"
+    local dest_dir="$2"
+    local src="${PHOENIX_ROOT}/setup_files/${file}"
+
+    printf '%b\n' "${CYAN}Copying $file into $dest_dir${NC}"
+
+    if ! mkdir -p -- "$dest_dir" || ! cp -- "$src" "$dest_dir/"; then
+        printf '%b\n' "${RED}ERROR: Failed to copy $file into $dest_dir${NC}" >&2
+        return 1
+    fi
+}

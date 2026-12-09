@@ -78,6 +78,25 @@ clone_with_cleanup "git@github.com:aasandhadev/phoenix-app.git" "$angularpath" |
 printf '%b\n' "${GREEN}All repositories cloned successfully!${NC}"
 trap - INT TERM
 
+echo
+printf '%b\n' "${BLUE}========== Copying setup files ==========${NC}"
+echo
+
+setup_files="${PHOENIX_ROOT}/setup_files"
+dockerpath="${rootpath}/.docker"
+
+copy_failed=0
+
+copy_setup_file "docker-compose.yml" "$rootpath" || copy_failed=1
+copy_setup_file "php72ang.Dockerfile" "$dockerpath" || copy_failed=1
+copy_setup_file "php72vue.Dockerfile" "$dockerpath" || copy_failed=1
+
+if (( copy_failed )); then
+    printf '%b\n' "${RED}ERROR: Some setup files could not be copied. Copy them manually from $setup_files${NC}" >&2
+else
+    printf '%b\n' "${GREEN}Setup files copied successfully!${NC}"
+fi
+
 api_branch="prod-2.21.2.1"
 gate_branch="feature/google-authenticator"
 vue_branch="beta-0.21"
@@ -110,9 +129,10 @@ checkout_branch "Gate" "$gatepath" "$gate_branch" || checkout_failed=1
 checkout_branch "Vue" "$vuepath" "$vue_branch" || checkout_failed=1
 checkout_branch "Angular" "$angularpath" "$angular_branch" || checkout_failed=1
 
-if (( checkout_failed )); then
-    printf '%b\n' "${YELLOW}Phoenix setup completed with checkout warnings.${NC}"
-    printf '%b\n' "${YELLOW}Please manually check the branches that failed to checkout.${NC}"
+if (( checkout_failed || copy_failed )); then
+    printf '%b\n' "${YELLOW}Phoenix setup completed with warnings.${NC}"
+    (( checkout_failed )) && printf '%b\n' "${YELLOW}Please manually check the branches that failed to checkout.${NC}"
+    (( copy_failed )) && printf '%b\n' "${YELLOW}Please manually copy the setup files from $setup_files.${NC}"
 else
     printf '%b\n' "${GREEN}========== Phoenix setup completed successfully! ==========${NC}"
 fi
