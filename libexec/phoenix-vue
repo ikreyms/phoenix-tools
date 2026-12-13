@@ -2,4 +2,5 @@
 
 source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
 
-follow_log "vue" "vue_phoenix" "/tmp/vue-watch.log" "$@"
+require_logs_subcommand "vue" "$@" || exit 1
+follow_log "vue_phoenix" "/tmp/vue-watch.log" error

@@ -2,4 +2,5 @@
 
 source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
 
-follow_log "angular" "app_phoenix" "/tmp/gulp.log" "$@"
+require_logs_subcommand "angular" "$@" || exit 1
+follow_log "app_phoenix" "/tmp/gulp.log" error

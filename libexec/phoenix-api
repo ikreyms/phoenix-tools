@@ -2,4 +2,10 @@
 
 source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
 
+# "logs" follows laravel.log instead of running artisan
+if [[ "$1" == logs && $# -eq 1 ]]; then
+    follow_log "api_phoenix" "/var/www/storage/logs/laravel.log" wait
+    exit
+fi
+
 run_artisan "api" "api_phoenix" "$@"

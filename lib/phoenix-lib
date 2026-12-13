@@ -16,8 +16,10 @@ Commands:
   branch [-t project_dir]           Show the current branch of api, gate, vue, angular
   api   <artisan command> [args]    Run php artisan in the API container
   api   bash                        Open a shell in the API container
+  api   logs                        Follow the API laravel.log live
   gate  <artisan command> [args]    Run php artisan in the Gate container
   gate  bash                        Open a shell in the Gate container
+  gate  logs                        Follow the Gate laravel.log live
   vue     logs                      Follow the Vue watcher log live
   angular logs                      Follow the Angular gulp log live
   update                            Update these tools
@@ -165,17 +167,12 @@ enter_project_dir() {
     echo
 }
 
-# Follow a watcher log inside a container: follow_log <name> <container> <logfile> [args]
+# Follow a log file inside a container: follow_log <container> <logfile> <if_missing>
+# if_missing: "error" (stop with a hint to run phoenix up) or "wait" (wait for the file to appear)
 follow_log() {
-    local name="$1"
-    local container="$2"
-    local logfile="$3"
-    shift 3
-
-    if [[ "$1" != logs || $# -ne 1 ]]; then
-        printf '%b\n' "${RED}ERROR: Unknown or missing subcommand. Usage: phoenix $name logs${NC}" >&2
-        return 1
-    fi
+    local container="$1"
+    local logfile="$2"
+    local if_missing="$3"
 
     if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != true ]]; then
         printf '%b\n' "${RED}ERROR: $container is not running. Start it with: phoenix up${NC}" >&2
@@ -183,17 +180,32 @@ follow_log() {
     fi
 
     if ! docker exec "$container" test -f "$logfile"; then
-        printf '%b\n' "${RED}ERROR: $logfile not found in $container. The watcher starts with: phoenix up${NC}" >&2
-        return 1
+        if [[ "$if_missing" == error ]]; then
+            printf '%b\n' "${RED}ERROR: $logfile not found in $container. The watcher starts with: phoenix up${NC}" >&2
+            return 1
+        fi
+        printf '%b\n' "${YELLOW}$logfile does not exist yet, waiting for it${NC}"
     fi
 
     printf '%b\n' "${CYAN}Following $logfile in $container (Ctrl+C to stop)${NC}"
 
+    # -F keeps following if the file is created later, recreated or truncated
     if [[ -t 0 && -t 1 ]]; then
         # With a TTY, Ctrl+C stops tail inside the container too
-        docker exec -it "$container" tail -n 50 -f "$logfile"
+        docker exec -it "$container" tail -n 50 -F "$logfile"
     else
         # Without a TTY, stop tail when our stdin closes, so it doesn't linger in the container
-        docker exec -i "$container" sh -c 'tail -n 50 -f "$1" & pid=$!; cat >/dev/null; kill "$pid"' sh "$logfile"
+        docker exec -i "$container" sh -c 'tail -n 50 -F "$1" & pid=$!; cat >/dev/null; kill "$pid"' sh "$logfile"
+    fi
+}
+
+# Only "logs" is accepted: require_logs_subcommand <name> [args]
+require_logs_subcommand() {
+    local name="$1"
+    shift
+
+    if [[ "$1" != logs || $# -ne 1 ]]; then
+        printf '%b\n' "${RED}ERROR: Unknown or missing subcommand. Usage: phoenix $name logs${NC}" >&2
+        return 1
     fi
 }

@@ -9,8 +9,10 @@ phoenix down  [-t project_dir]            # stop and remove the containers
 phoenix branch [-t project_dir]           # show the current branch of api, gate, vue, angular
 phoenix api   <artisan command> [args]    # run php artisan in the API container
 phoenix api   bash                        # open a shell in the API container
+phoenix api   logs                        # follow the API laravel.log live
 phoenix gate  <artisan command> [args]    # run php artisan in the Gate container
 phoenix gate  bash                        # open a shell in the Gate container
+phoenix gate  logs                        # follow the Gate laravel.log live
 phoenix vue     logs                      # follow the Vue watcher log live
 phoenix angular logs                      # follow the Angular gulp log live
 phoenix update                            # update these tools
@@ -250,7 +252,7 @@ phoenix branch -t ~/projects/phoenix     # a specific project
 - A missing repo folder is reported and the others are still shown.
 - Containers don't need to be running.
 
-### `phoenix api` / `phoenix gate`: artisan and shell
+### `phoenix api` / `phoenix gate`: artisan, shell and logs
 
 Runs `php artisan` in the API container (`api_phoenix`) or the Gate container (`app_gate`), as the container's `user`. They take no flags: everything after `api` or `gate` is passed to artisan. They work from any folder, but the containers must be running (`phoenix up`).
 
@@ -258,9 +260,11 @@ Runs `php artisan` in the API container (`api_phoenix`) or the Gate container (`
 phoenix api migrate                 # php artisan migrate in the API container
 phoenix gate route:list --path=api  # arguments are passed through as-is
 phoenix api bash                    # a shell instead of artisan
+phoenix gate logs                   # follow gate's laravel.log live
 ```
 
 - `bash` as the first argument opens a shell instead of running artisan.
+- `logs` on its own follows `storage/logs/laravel.log` live, starting with the last 50 lines. Ctrl+C to stop. If the file doesn't exist yet (nothing logged so far), it waits for it.
 - With no arguments, they stop with an error and an example.
 
 ### `phoenix vue logs` / `phoenix angular logs`: watch the build logs
