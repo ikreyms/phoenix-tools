@@ -3,15 +3,17 @@
 One command, `phoenix`, to set up and run the Phoenix development environment.
 
 ```bash
-phoenix setup                    # clone all repos into a new project folder
-phoenix up                       # start containers and install dependencies
-phoenix down                     # stop and remove the containers
-phoenix update                   # update these tools
-phoenix api <artisan command>    # run any artisan command in the API container
-phoenix gate <artisan command>   # run any artisan command in the Gate container
-phoenix api bash                 # open a shell in the API container
-phoenix gate bash                # open a shell in the Gate container
+phoenix setup [-t parent_dir] [-d name]   # clone all repos into a new project (default /var/www/phoenix)
+phoenix up    [-t project_dir] [-b]       # start containers and install dependencies
+phoenix down  [-t project_dir]            # stop and remove the containers
+phoenix api   <artisan command> [args]    # run php artisan in the API container
+phoenix api   bash                        # open a shell in the API container
+phoenix gate  <artisan command> [args]    # run php artisan in the Gate container
+phoenix gate  bash                        # open a shell in the Gate container
+phoenix update                            # update these tools
 ```
+
+With no flags, `up` and `down` work on the current folder when it is a Phoenix project, otherwise on `/var/www/phoenix`. See [Which project folder is used](#which-project-folder-is-used).
 
 ## Requirements
 
@@ -140,7 +142,19 @@ sudo rm -f /usr/local/bin/phoenix    # only if you linked it there
 
 Projects created with `phoenix setup` are not touched.
 
-## The three commands
+## Commands
+
+### Which project folder is used
+
+`phoenix up` and `phoenix down` pick the project folder in this order:
+
+1. The folder given with `-t`, if any.
+2. The current folder, if it contains `docker-compose.phoenix.yml` (the file `phoenix setup` puts in every project root).
+3. `/var/www/phoenix`.
+
+So inside a project root, plain `phoenix up` / `phoenix down` is enough. If the chosen folder does not exist, the command stops with an error.
+
+Note: for `setup`, `-t` is the **parent** folder the project is created in. For `up` and `down`, `-t` is the **project folder itself**.
 
 ### `phoenix setup`: create a project
 
@@ -150,10 +164,12 @@ Clones the project and all its repos, then asks which branch to use for each app
 phoenix setup [-t parent_dir] [-d name]
 ```
 
-| Option | Default | Meaning |
+| Flag | Default | Meaning |
 |---|---|---|
-| `-t` | `/var/www` | parent directory (created if missing) |
-| `-d` | `phoenix` | project folder name (a name only, no `/`) |
+| `-t parent_dir` | `/var/www` | folder to create the project in (created if missing) |
+| `-d name` | `phoenix` | name of the project folder (a name only, no `/`) |
+
+With no flags, the project is created at `/var/www/phoenix`.
 
 ```bash
 phoenix setup                      # /var/www/phoenix
@@ -175,10 +191,10 @@ Starts the containers and installs dependencies in each app.
 phoenix up [-t project_dir] [-b]
 ```
 
-| Option | Default | Meaning |
+| Flag | Default | Meaning |
 |---|---|---|
-| `-t` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | project directory |
-| `-b` | off | rebuild images with `--no-cache` first |
+| `-t project_dir` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | the project folder to start ([details](#which-project-folder-is-used)) |
+| `-b` | off: existing images are reused | rebuild all images with `--no-cache` before starting |
 
 ```bash
 cd /var/www/phoenix && phoenix up    # current project
@@ -206,14 +222,27 @@ Stops and removes the containers. Volumes are kept, so imported databases are st
 phoenix down [-t project_dir]
 ```
 
-| Option | Default | Meaning |
+| Flag | Default | Meaning |
 |---|---|---|
-| `-t` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | project directory |
+| `-t project_dir` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | the project folder to stop ([details](#which-project-folder-is-used)) |
 
 ```bash
 cd /var/www/phoenix && phoenix down    # current project
 phoenix down -t ~/projects/phoenix     # a specific project
 ```
+
+### `phoenix api` / `phoenix gate`: artisan and shell
+
+Runs `php artisan` in the API container (`api_phoenix`) or the Gate container (`app_gate`), as the container's `user`. They take no flags: everything after `api` or `gate` is passed to artisan. They work from any folder, but the containers must be running (`phoenix up`).
+
+```bash
+phoenix api migrate                 # php artisan migrate in the API container
+phoenix gate route:list --path=api  # arguments are passed through as-is
+phoenix api bash                    # a shell instead of artisan
+```
+
+- `bash` as the first argument opens a shell instead of running artisan.
+- With no arguments, they stop with an error and an example.
 
 ### `phoenix update`: update the tools
 
