@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
+
+follow_log "vue" "vue_phoenix" "/tmp/vue-watch.log" "$@"

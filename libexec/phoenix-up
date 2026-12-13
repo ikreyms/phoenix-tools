@@ -83,7 +83,7 @@ if ! docker exec app_phoenix pgrep -f gulp >/dev/null; then
 else
     printf '%b\n' "${YELLOW}gulp is already running, skipping${NC}"
 fi
-# Can follow gulp logs using: docker exec app_phoenix tail -f /tmp/gulp.log
+# Follow gulp logs with: phoenix angular logs
 echo
 
 printf '%b\n' "${BLUE}========== API ==========${NC}"
@@ -122,7 +122,7 @@ if ! docker exec vue_phoenix pgrep -f 'yarn run watch' >/dev/null; then
 else
     printf '%b\n' "${YELLOW}Vue watcher is already running, skipping${NC}"
 fi
-# Can follow Vue watch logs using: docker exec vue_phoenix tail -f /tmp/vue-watch.log
+# Follow Vue watch logs with: phoenix vue logs
 echo
 
 printf '%b\n' "${GREEN}========== Phoenix is up! ==========${NC}"
@@ -130,7 +130,7 @@ echo
 docker compose -f docker-compose.phoenix.yml ps --format "table {{.Service}}\t{{.Name}}\t{{.Ports}}" || true
 echo
 printf '%b\n' "${YELLOW}Logs:${NC}"
-printf '  docker exec app_phoenix tail -f /tmp/gulp.log\n'
-printf '  docker exec vue_phoenix tail -f /tmp/vue-watch.log\n'
+printf '  phoenix angular logs\n'
+printf '  phoenix vue logs\n'
 printf '%b\n' "${YELLOW}Next Steps:${NC}"
 printf '  Import gate and phoenix databases\n'

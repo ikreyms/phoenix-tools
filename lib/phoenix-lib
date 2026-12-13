@@ -17,6 +17,8 @@ Commands:
   api   bash                        Open a shell in the API container
   gate  <artisan command> [args]    Run php artisan in the Gate container
   gate  bash                        Open a shell in the Gate container
+  vue     logs                      Follow the Vue watcher log live
+  angular logs                      Follow the Angular gulp log live
   update                            Update these tools
 EOF
 }
@@ -160,4 +162,37 @@ enter_project_dir() {
 
     printf '%b\n' "${CYAN}Working directory: $PWD${NC}"
     echo
+}
+
+# Follow a watcher log inside a container: follow_log <name> <container> <logfile> [args]
+follow_log() {
+    local name="$1"
+    local container="$2"
+    local logfile="$3"
+    shift 3
+
+    if [[ "$1" != logs || $# -ne 1 ]]; then
+        printf '%b\n' "${RED}ERROR: Unknown or missing subcommand. Usage: phoenix $name logs${NC}" >&2
+        return 1
+    fi
+
+    if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != true ]]; then
+        printf '%b\n' "${RED}ERROR: $container is not running. Start it with: phoenix up${NC}" >&2
+        return 1
+    fi
+
+    if ! docker exec "$container" test -f "$logfile"; then
+        printf '%b\n' "${RED}ERROR: $logfile not found in $container. The watcher starts with: phoenix up${NC}" >&2
+        return 1
+    fi
+
+    printf '%b\n' "${CYAN}Following $logfile in $container (Ctrl+C to stop)${NC}"
+
+    if [[ -t 0 && -t 1 ]]; then
+        # With a TTY, Ctrl+C stops tail inside the container too
+        docker exec -it "$container" tail -n 50 -f "$logfile"
+    else
+        # Without a TTY, stop tail when our stdin closes, so it doesn't linger in the container
+        docker exec -i "$container" sh -c 'tail -n 50 -f "$1" & pid=$!; cat >/dev/null; kill "$pid"' sh "$logfile"
+    fi
 }

@@ -10,6 +10,8 @@ phoenix api   <artisan command> [args]    # run php artisan in the API container
 phoenix api   bash                        # open a shell in the API container
 phoenix gate  <artisan command> [args]    # run php artisan in the Gate container
 phoenix gate  bash                        # open a shell in the Gate container
+phoenix vue     logs                      # follow the Vue watcher log live
+phoenix angular logs                      # follow the Angular gulp log live
 phoenix update                            # update these tools
 ```
 
@@ -205,12 +207,7 @@ phoenix up -b                        # rebuild first
 - The gulp and Vue watchers run in the background. Re-running does not start duplicates.
 - Gate's Passport keys are generated only if `storage/oauth-private.key` is missing, so re-running does not log everyone out.
 - When it finishes it prints a reminder of the manual steps: import the gate and phoenix databases, and set the `.env` files.
-- Watch their logs:
-
-  ```bash
-  docker exec app_phoenix tail -f /tmp/gulp.log
-  docker exec vue_phoenix tail -f /tmp/vue-watch.log
-  ```
+- Watch their logs with `phoenix angular logs` and `phoenix vue logs` (see below).
 
 - Run it again any time (after a reboot, or after pulling changes).
 
@@ -243,6 +240,18 @@ phoenix api bash                    # a shell instead of artisan
 
 - `bash` as the first argument opens a shell instead of running artisan.
 - With no arguments, they stop with an error and an example.
+
+### `phoenix vue logs` / `phoenix angular logs`: watch the build logs
+
+Follows the background watcher logs live, starting with the last 50 lines. Press Ctrl+C to stop; the watcher keeps running.
+
+```bash
+phoenix vue logs        # Vue watcher: /tmp/vue-watch.log in vue_phoenix
+phoenix angular logs    # Angular gulp: /tmp/gulp.log in app_phoenix
+```
+
+- No flags. `logs` is the only subcommand.
+- They work from any folder, but the containers must be running and the watcher started by `phoenix up`.
 
 ### `phoenix update`: update the tools
 
