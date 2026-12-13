@@ -13,6 +13,7 @@ Commands:
   setup [-t parent_dir] [-d name]   Clone all repos into a new project
   up    [-t project_dir] [-b]       Start containers and install dependencies
   down  [-t project_dir]            Stop and remove the containers
+  branch [-t project_dir]           Show the current branch of api, gate, vue, angular
   api   <artisan command> [args]    Run php artisan in the API container
   api   bash                        Open a shell in the API container
   gate  <artisan command> [args]    Run php artisan in the Gate container
@@ -137,7 +138,7 @@ run_artisan() {
     fi
 }
 
-# cd into the project: -t value if given, else the current folder if it has
+# cd into the project (used by up, down, branch): -t value if given, else the current folder if it has
 # docker-compose.phoenix.yml, else /var/www/phoenix
 enter_project_dir() {
     local target="$1"

@@ -6,6 +6,7 @@ One command, `phoenix`, to set up and run the Phoenix development environment.
 phoenix setup [-t parent_dir] [-d name]   # clone all repos into a new project (default /var/www/phoenix)
 phoenix up    [-t project_dir] [-b]       # start containers and install dependencies
 phoenix down  [-t project_dir]            # stop and remove the containers
+phoenix branch [-t project_dir]           # show the current branch of api, gate, vue, angular
 phoenix api   <artisan command> [args]    # run php artisan in the API container
 phoenix api   bash                        # open a shell in the API container
 phoenix gate  <artisan command> [args]    # run php artisan in the Gate container
@@ -15,7 +16,7 @@ phoenix angular logs                      # follow the Angular gulp log live
 phoenix update                            # update these tools
 ```
 
-With no flags, `up` and `down` work on the current folder when it is a Phoenix project, otherwise on `/var/www/phoenix`. See [Which project folder is used](#which-project-folder-is-used).
+With no flags, `up`, `down` and `branch` work on the current folder when it is a Phoenix project, otherwise on `/var/www/phoenix`. See [Which project folder is used](#which-project-folder-is-used).
 
 ## Requirements
 
@@ -148,15 +149,15 @@ Projects created with `phoenix setup` are not touched.
 
 ### Which project folder is used
 
-`phoenix up` and `phoenix down` pick the project folder in this order:
+`phoenix up`, `phoenix down` and `phoenix branch` pick the project folder in this order:
 
 1. The folder given with `-t`, if any.
 2. The current folder, if it contains `docker-compose.phoenix.yml` (the file `phoenix setup` puts in every project root).
 3. `/var/www/phoenix`.
 
-So inside a project root, plain `phoenix up` / `phoenix down` is enough. If the chosen folder does not exist, the command stops with an error.
+So inside a project root, plain `phoenix up` / `phoenix down` / `phoenix branch` is enough. If the chosen folder does not exist, the command stops with an error.
 
-Note: for `setup`, `-t` is the **parent** folder the project is created in. For `up` and `down`, `-t` is the **project folder itself**.
+Note: for `setup`, `-t` is the **parent** folder the project is created in. For `up`, `down` and `branch`, `-t` is the **project folder itself**.
 
 ### `phoenix setup`: create a project
 
@@ -227,6 +228,27 @@ phoenix down [-t project_dir]
 cd /var/www/phoenix && phoenix down    # current project
 phoenix down -t ~/projects/phoenix     # a specific project
 ```
+
+### `phoenix branch`: show the current branches
+
+Shows which branch each app repo (`api`, `gate`, `vue`, `angular`) has checked out. It only reads; nothing is changed.
+
+```bash
+phoenix branch [-t project_dir]
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-t project_dir` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | the project folder to check ([details](#which-project-folder-is-used)) |
+
+```bash
+cd /var/www/phoenix && phoenix branch    # current project
+phoenix branch -t ~/projects/phoenix     # a specific project
+```
+
+- A repo on a detached commit shows `detached at <commit>`.
+- A missing repo folder is reported and the others are still shown.
+- Containers don't need to be running.
 
 ### `phoenix api` / `phoenix gate`: artisan and shell
 

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
+
+target=""
+
+while getopts ":t:" opt; do
+    case "$opt" in
+        t)
+            target="$OPTARG"
+            ;;
+        :)
+            printf '%b\n' "${RED}ERROR: Option -$OPTARG requires an argument.${NC}" >&2
+            exit 1
+            ;;
+        \?)
+            printf '%b\n' "${RED}ERROR: Invalid option: -$OPTARG${NC}" >&2
+            exit 1
+            ;;
+    esac
+done
+
+shift "$((OPTIND - 1))"
+
+if (( $# > 0 )); then
+    printf '%b\n' "${RED}ERROR: Unexpected arguments: $*${NC}" >&2
+    exit 1
+fi
+
+enter_project_dir "$target" || exit 1
+
+printf '%b\n' "${BLUE}========== Branches ==========${NC}"
+echo
+
+for repo in "API:api" "Gate:gate" "Vue:vue" "Angular:angular"; do
+    label="${repo%%:*}"
+    dir="${repo#*:}"
+
+    if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+        printf '  %-8s %b\n' "$label" "${RED}not a git repo: $PWD/$dir${NC}"
+        continue
+    fi
+
+    branch="$(git -C "$dir" branch --show-current)"
+
+    if [[ -n "$branch" ]]; then
+        printf '  %-8s %b\n' "$label" "${GREEN}$branch${NC}"
+    else
+        printf '  %-8s %b\n' "$label" "${YELLOW}detached at $(git -C "$dir" rev-parse --short HEAD)${NC}"
+    fi
+done
