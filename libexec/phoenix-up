@@ -145,6 +145,9 @@ fi
 echo
 
 printf '%b\n' "${GREEN}========== Phoenix is up! ==========${NC}"
+echo
+docker compose ps --format "table {{.Service}}\t{{.Name}}\t{{.Ports}}" || true
+echo
 printf '%b\n' "${YELLOW}Logs:${NC}"
 printf '  docker exec app_phoenix tail -f /tmp/gulp.log\n'
 printf '  docker exec vue_phoenix tail -f /tmp/vue-watch.log\n'
