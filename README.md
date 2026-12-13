@@ -4,7 +4,7 @@ One command, `phoenix`, to set up and run the Phoenix development environment.
 
 ```bash
 phoenix setup [-t parent_dir] [-d name]   # clone all repos into a new project (default /var/www/phoenix)
-phoenix up    [-t project_dir] [-b]       # start containers and install dependencies
+phoenix up    [-t project_dir] [-b] [-r]  # start containers and install dependencies (-r: skip installs)
 phoenix down  [-t project_dir]            # stop and remove the containers
 phoenix branch [-t project_dir]           # show the current branch of api, gate, vue, angular
 phoenix api   <artisan command> [args]    # run php artisan in the API container
@@ -193,30 +193,33 @@ phoenix setup -t . -d feenix       # ./feenix
 Starts the containers and installs dependencies in each app.
 
 ```bash
-phoenix up [-t project_dir] [-b]
+phoenix up [-t project_dir] [-b] [-r]
 ```
 
 | Flag | Default | Meaning |
 |---|---|---|
 | `-t project_dir` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | the project folder to start ([details](#which-project-folder-is-used)) |
 | `-b` | off: existing images are reused | rebuild all images with `--no-cache` before starting |
+| `-r` | off: all install steps run | quick restart: skip the dependency installs, only start the containers and watchers |
 
 ```bash
 cd /var/www/phoenix && phoenix up    # current project
 phoenix up -t ~/projects/phoenix     # a specific project
 phoenix up -b                        # rebuild first
+phoenix up -r                        # quick restart after phoenix down or a reboot
 ```
 
 - The gulp and Vue watchers run in the background. Re-running does not start duplicates.
 - Gate's Passport keys are generated only if `storage/oauth-private.key` is missing, so re-running does not log everyone out.
-- When it finishes it prints a reminder of the manual steps: import the gate and phoenix databases, and set the `.env` files.
+- When it finishes it prints a reminder of the manual steps: import the gate and phoenix databases, and set the `.env` files (not with `-r`).
 - Watch their logs with `phoenix angular logs` and `phoenix vue logs` (see below).
 
-- Run it again any time (after a reboot, or after pulling changes).
+- Run it again any time. After a reboot or `phoenix down`, `phoenix up -r` is enough: dependencies live in the project folders, so they survive. After pulling changes or switching branches, run plain `phoenix up` so new dependencies get installed.
+- `-r` stops with an error if a dependency folder (`vendor/`, `node_modules/`) is missing. Run plain `phoenix up` once first.
 
 ### `phoenix down`: stop everything
 
-Stops and removes the containers. Volumes are kept, so imported databases are still there on the next `phoenix up`.
+Stops and removes the containers. Volumes are kept, so imported databases are still there on the next `phoenix up`. To start again quickly, use `phoenix up -r`.
 
 ```bash
 phoenix down [-t project_dir]
@@ -297,5 +300,5 @@ Pulls the latest version. You can also re-run `bash ~/.phoenix-tools/install`, w
 | `already exists` during setup | Choose another `-d` or `-t`, or delete the old folder if it is disposable. |
 | `Invalid directory name` | `-d` takes a name only. Use `-t . -d feenix`, not `-d ./feenix`. |
 | `docker: 'compose' is not a docker command` | Install Docker Compose v2 or update Docker Desktop. |
-| `No such container` | Containers are not running. Run `phoenix up` from inside the project. |
+| `No such container` | Containers are not running. Run `phoenix up` (or `phoenix up -r`) from inside the project. |
 | `not a TTY` | Run `phoenix up` from a normal terminal, not cron or CI. |

@@ -39,4 +39,4 @@ docker compose -f docker-compose.phoenix.yml down
 
 echo
 printf '%b\n' "${GREEN}========== Phoenix is down. ==========${NC}"
-printf '  Start it again with: phoenix up\n'
+printf '  Start it again with: phoenix up -r (or phoenix up after pulling changes)\n'

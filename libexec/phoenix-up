@@ -5,15 +5,19 @@ set -e
 source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
 
 build=false
+reboot=false
 target=""
 
-while getopts ":t:b" opt; do
+while getopts ":t:br" opt; do
     case "$opt" in
         t)
             target="$OPTARG"
             ;;
         b)
             build=true
+            ;;
+        r)
+            reboot=true
             ;;
         :)
             printf '%b\n' "${RED}ERROR: Option -$OPTARG requires an argument.${NC}" >&2
@@ -34,6 +38,16 @@ if (( $# > 0 )); then
 fi
 
 enter_project_dir "$target" || exit 1
+
+# -r skips the install steps, so the installed dependencies must already be there
+if [[ "$reboot" == true ]]; then
+    for dir in angular/node_modules api/vendor gate/vendor gate/node_modules vue/vendor vue/node_modules; do
+        if [[ ! -d "$dir" ]]; then
+            printf '%b\n' "${RED}ERROR: $dir is missing. Run phoenix up without -r to install dependencies.${NC}" >&2
+            exit 1
+        fi
+    done
+fi
 
 printf '%b\n' "${BLUE}========== Environment files ==========${NC}"
 echo
@@ -59,23 +73,31 @@ echo
 printf '%b\n' "${GREEN}Docker containers are running.${NC}"
 echo
 
+if [[ "$reboot" == true ]]; then
+    # Dependencies live in the mounted project folders, so they survive phoenix down
+    printf '%b\n' "${YELLOW}Restart (-r): skipping dependency installs${NC}"
+    echo
+fi
+
 printf '%b\n' "${BLUE}========== Angular app ==========${NC}"
 echo
 
-printf '%b\n' "${CYAN}Installing global tools (bower, gulp)${NC}"
-docker exec -it -u root app_phoenix bash -c '
-    set -e
-    npm install -g bower
-    npm install -g gulp
-'
+if [[ "$reboot" != true ]]; then
+    printf '%b\n' "${CYAN}Installing global tools (bower, gulp)${NC}"
+    docker exec -it -u root app_phoenix bash -c '
+        set -e
+        npm install -g bower
+        npm install -g gulp
+    '
 
-printf '%b\n' "${CYAN}Installing dependencies${NC}"
-docker exec -it -u user app_phoenix bash -c '
-    set -e
-    composer install --no-security-blocking
-    npm install
-    bower install
-'
+    printf '%b\n' "${CYAN}Installing dependencies${NC}"
+    docker exec -it -u user app_phoenix bash -c '
+        set -e
+        composer install --no-security-blocking
+        npm install
+        bower install
+    '
+fi
 
 if ! docker exec app_phoenix pgrep -f gulp >/dev/null; then
     printf '%b\n' "${CYAN}Starting gulp in the background${NC}"
@@ -86,35 +108,39 @@ fi
 # Follow gulp logs with: phoenix angular logs
 echo
 
-printf '%b\n' "${BLUE}========== API ==========${NC}"
-echo
+if [[ "$reboot" != true ]]; then
+    printf '%b\n' "${BLUE}========== API ==========${NC}"
+    echo
 
-docker exec -it -u user api_phoenix bash -c '
-    set -e
-    composer install --no-scripts --no-security-blocking
-'
-echo
+    docker exec -it -u user api_phoenix bash -c '
+        set -e
+        composer install --no-scripts --no-security-blocking
+    '
+    echo
 
-printf '%b\n' "${BLUE}========== Gate ==========${NC}"
-echo
+    printf '%b\n' "${BLUE}========== Gate ==========${NC}"
+    echo
 
-docker exec -it -u user app_gate bash -c '
-    set -e
-    composer install --ignore-platform-reqs --no-scripts
-    yarn install
-    yarn run build
-    [[ -f storage/oauth-private.key ]] || php artisan passport:keys
-'
-echo
+    docker exec -it -u user app_gate bash -c '
+        set -e
+        composer install --ignore-platform-reqs --no-scripts
+        yarn install
+        yarn run build
+        [[ -f storage/oauth-private.key ]] || php artisan passport:keys
+    '
+    echo
+fi
 
 printf '%b\n' "${BLUE}========== Vue app ==========${NC}"
 echo
 
-docker exec -it -u user vue_phoenix bash -c '
-    set -e
-    composer install --no-security-blocking
-    yarn install
-'
+if [[ "$reboot" != true ]]; then
+    docker exec -it -u user vue_phoenix bash -c '
+        set -e
+        composer install --no-security-blocking
+        yarn install
+    '
+fi
 
 if ! docker exec vue_phoenix pgrep -f 'yarn run watch' >/dev/null; then
     printf '%b\n' "${CYAN}Starting Vue watcher in the background${NC}"
@@ -130,7 +156,12 @@ echo
 docker compose -f docker-compose.phoenix.yml ps --format "table {{.Service}}\t{{.Name}}\t{{.Ports}}" || true
 echo
 printf '%b\n' "${YELLOW}Logs:${NC}"
+printf '  phoenix gate logs\n'
+printf '  phoenix api logs\n'
 printf '  phoenix angular logs\n'
 printf '  phoenix vue logs\n'
-printf '%b\n' "${YELLOW}Next Steps:${NC}"
-printf '  Import gate and phoenix databases\n'
+# The databases are kept in volumes, so a quick restart (-r) needs no reminder
+if [[ "$reboot" != true ]]; then
+    printf '%b\n' "${YELLOW}Next Steps:${NC}"
+    printf '  Import gate and phoenix databases\n'
+fi
