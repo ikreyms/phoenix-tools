@@ -12,6 +12,7 @@ Usage: phoenix <command> [options]
 Commands:
   setup [-t parent_dir] [-d name]   Clone all repos into a new project
   up    [-t project_dir] [-b]       Start containers and install dependencies
+  down  [-t project_dir]            Stop and remove the containers
   api   <artisan command> [args]    Run php artisan in the API container
   api   bash                        Open a shell in the API container
   gate  <artisan command> [args]    Run php artisan in the Gate container
@@ -132,4 +133,31 @@ run_artisan() {
     else
         docker exec "${tty_flags[@]}" -u user "$container" php artisan "$@"
     fi
+}
+
+# cd into the project: -t value if given, else the current folder if it has
+# docker-compose.phoenix.yml, else /var/www/phoenix
+enter_project_dir() {
+    local target="$1"
+
+    if [[ -z "$target" ]]; then
+        if [[ -f docker-compose.phoenix.yml ]]; then
+            target="$PWD"
+        else
+            target="/var/www/phoenix"
+        fi
+    fi
+
+    if [[ ! -d "$target" ]]; then
+        printf '%b\n' "${RED}ERROR: Target directory does not exist: $target${NC}" >&2
+        return 1
+    fi
+
+    if ! cd -- "$target"; then
+        printf '%b\n' "${RED}ERROR: Could not access target directory: $target${NC}" >&2
+        return 1
+    fi
+
+    printf '%b\n' "${CYAN}Working directory: $PWD${NC}"
+    echo
 }

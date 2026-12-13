@@ -5,6 +5,7 @@ One command, `phoenix`, to set up and run the Phoenix development environment.
 ```bash
 phoenix setup                    # clone all repos into a new project folder
 phoenix up                       # start containers and install dependencies
+phoenix down                     # stop and remove the containers
 phoenix update                   # update these tools
 phoenix api <artisan command>    # run any artisan command in the API container
 phoenix gate <artisan command>   # run any artisan command in the Gate container
@@ -176,7 +177,7 @@ phoenix up [-t project_dir] [-b]
 
 | Option | Default | Meaning |
 |---|---|---|
-| `-t` | current folder if it has `docker-compose.yml`, else `/var/www/phoenix` | project directory |
+| `-t` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | project directory |
 | `-b` | off | rebuild images with `--no-cache` first |
 
 ```bash
@@ -196,6 +197,23 @@ phoenix up -b                        # rebuild first
   ```
 
 - Run it again any time (after a reboot, or after pulling changes).
+
+### `phoenix down`: stop everything
+
+Stops and removes the containers. Volumes are kept, so imported databases are still there on the next `phoenix up`.
+
+```bash
+phoenix down [-t project_dir]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `-t` | current folder if it has `docker-compose.phoenix.yml`, else `/var/www/phoenix` | project directory |
+
+```bash
+cd /var/www/phoenix && phoenix down    # current project
+phoenix down -t ~/projects/phoenix     # a specific project
+```
 
 ### `phoenix update`: update the tools
 

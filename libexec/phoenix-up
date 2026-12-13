@@ -33,26 +33,7 @@ if (( $# > 0 )); then
     exit 1
 fi
 
-if [[ -z "$target" ]]; then
-    if [[ -f docker-compose.yml ]]; then
-        target="$PWD"
-    else
-        target="/var/www/phoenix"
-    fi
-fi
-
-if [[ ! -d "$target" ]]; then
-    printf '%b\n' "${RED}ERROR: Target directory does not exist: $target${NC}" >&2
-    exit 1
-fi
-
-if ! cd -- "$target"; then
-    printf '%b\n' "${RED}ERROR: Could not access target directory: $target${NC}" >&2
-    exit 1
-fi
-
-printf '%b\n' "${CYAN}Working directory: $PWD${NC}"
-echo
+enter_project_dir "$target" || exit 1
 
 printf '%b\n' "${BLUE}========== Environment files ==========${NC}"
 echo
@@ -69,10 +50,10 @@ echo
 
 if [[ "$build" == true ]]; then
     printf '%b\n' "${CYAN}Building images (no cache)${NC}"
-    docker compose build --no-cache
+    docker compose -f docker-compose.phoenix.yml build --no-cache
 fi
 
-docker compose up -d
+docker compose -f docker-compose.phoenix.yml up -d
 
 echo
 printf '%b\n' "${GREEN}Docker containers are running.${NC}"
@@ -146,7 +127,7 @@ echo
 
 printf '%b\n' "${GREEN}========== Phoenix is up! ==========${NC}"
 echo
-docker compose ps --format "table {{.Service}}\t{{.Name}}\t{{.Ports}}" || true
+docker compose -f docker-compose.phoenix.yml ps --format "table {{.Service}}\t{{.Name}}\t{{.Ports}}" || true
 echo
 printf '%b\n' "${YELLOW}Logs:${NC}"
 printf '  docker exec app_phoenix tail -f /tmp/gulp.log\n'

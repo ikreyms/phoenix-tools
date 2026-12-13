@@ -76,7 +76,7 @@ fi
 dockerpath="${rootpath}/.docker"
 
 if ! {
-    copy_setup_file "docker-compose.yml" "$rootpath" &&
+    copy_setup_file "docker-compose.phoenix.yml" "$rootpath" &&
     copy_setup_file "vhost.conf" "$dockerpath" &&
     copy_setup_file "php72/php72.ini" "$dockerpath" &&
     copy_setup_file "php72/php72ang.Dockerfile" "$dockerpath" &&

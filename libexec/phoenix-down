@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "${PHOENIX_ROOT:?Run this through the 'phoenix' command}/lib/phoenix-lib" || exit 1
+
+target=""
+
+while getopts ":t:" opt; do
+    case "$opt" in
+        t)
+            target="$OPTARG"
+            ;;
+        :)
+            printf '%b\n' "${RED}ERROR: Option -$OPTARG requires an argument.${NC}" >&2
+            exit 1
+            ;;
+        \?)
+            printf '%b\n' "${RED}ERROR: Invalid option: -$OPTARG${NC}" >&2
+            exit 1
+            ;;
+    esac
+done
+
+shift "$((OPTIND - 1))"
+
+if (( $# > 0 )); then
+    printf '%b\n' "${RED}ERROR: Unexpected arguments: $*${NC}" >&2
+    exit 1
+fi
+
+enter_project_dir "$target" || exit 1
+
+printf '%b\n' "${BLUE}========== Stopping containers ==========${NC}"
+echo
+
+# Volumes are kept, so imported databases survive
+docker compose -f docker-compose.phoenix.yml down
+
+echo
+printf '%b\n' "${GREEN}========== Phoenix is down. ==========${NC}"
+printf '  Start it again with: phoenix up\n'
